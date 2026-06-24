@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+  <meta charset="UTF-8">
+  <title>Courses App</title>
+
+  <style>
+    body {
+      font-family: Arial;
+      background: #f4f6f9;
+      display: flex;
+      justify-content: center;
+      padding: 40px;
+    }
+
+    .container {
+      background: white;
+      padding: 20px;
+      border-radius: 12px;
+      width: 420px;
+      box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+    }
+
+    h1 {
+      text-align: center;
+    }
+
+    .input-group {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    input {
+      flex: 1;
+      padding: 10px;
+    }
+
+    button {
+      padding: 10px;
+      cursor: pointer;
+    }
+
+    li {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #f8f9fa;
+      margin: 8px 0;
+      padding: 10px;
+      border-radius: 8px;
+    }
+
+    .done {
+      text-decoration: line-through;
+      color: gray;
+    }
+
+    .error {
+      color: red;
+      font-size: 12px;
+      text-align: center;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="container">
+    <h1>🛒 Liste de courses</h1>
+
+    <div class="input-group">
+      <input id="nom" placeholder="Ajouter une course..." />
+      <button onclick="addCourse()">Ajouter</button>
+    </div>
+
+    <div id="error" class="error"></div>
+
+    <ul id="list"></ul>
+  </div>
+
+  <script>
+    // ⚠️ IMPORTANT : doit matcher ton port-forward
+    const API = "http://localhost:3000";
+
+    // =========================
+    // LOAD LIST
+    // =========================
+    async function load() {
+      try {
+        const res = await fetch(API + '/courses');
+        const data = await res.json();
+
+        const list = document.getElementById('list');
+        list.innerHTML = '';
+
+        data.forEach(c => {
+          const li = document.createElement('li');
+
+          li.innerHTML = `
+          <div>
+            <input type="checkbox" ${c.done ? "checked" : ""} onclick="toggle(${c.id})" />
+            <span class="${c.done ? "done" : ""}">${c.nom}</span>
+          </div>
+
+          <button onclick="del(${c.id})">❌</button>
+        `;
+
+          list.appendChild(li);
+        });
+
+      } catch (err) {
+        console.error(err);
+        document.getElementById('error').innerText =
+          "❌ API inaccessible (backend non démarré ou port-forward absent)";
+      }
+    }
+
+    // =========================
+    // ADD
+    // =========================
+    async function addCourse() {
+      const nom = document.getElementById('nom').value;
+
+      console.log("CLICK AJOUT:", nom);
+
+      if (!nom) {
+        alert("Champ vide !");
+        return;
+      }
+
+      try {
+        const res = await fetch(API + '/courses', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ nom })
+        });
+
+        console.log("STATUS:", res.status);
+
+      } catch (err) {
+        console.error("ERREUR FETCH:", err);
+        document.getElementById('error').innerText =
+          "❌ Erreur connexion API";
+      }
+
+      document.getElementById('nom').value = '';
+      load();
+    }
+
+    // =========================
+    // TOGGLE DONE
+    // =========================
+    async function toggle(id) {
+      await fetch(API + '/courses/' + id + '/toggle', {
+        method: 'PUT'
+      });
+
+      load();
+    }
+
+    // =========================
+    // DELETE
+    // =========================
+    async function del(id) {
+      await fetch(API + '/courses/' + id, {
+        method: 'DELETE'
+      });
+
+      load();
+    }
+
+    // =========================
+    // INIT
+    // =========================
+    load();
+  </script>
+
+</body>
+
+</html>

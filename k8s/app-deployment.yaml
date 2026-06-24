@@ -1,0 +1,29 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: courses-app
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: courses-app
+  template:
+    metadata:
+      labels:
+        app: courses-app
+    spec:
+      containers:
+        - name: courses-app
+          image: anais23/courses-app:v2
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 3000
+          env:
+            - name: DB_HOST
+              value: postgres-service
+            - name: DB_USER
+              value: user
+            - name: DB_PASSWORD
+              value: password
+            - name: DB_NAME
+              value: coursesdb
